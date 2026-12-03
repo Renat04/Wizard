@@ -1,35 +1,63 @@
 import { useEffect, useState } from "react";
+import type { CardSuit } from "../../shared/logic/card.types";
+import type { GameState } from "../../shared/logic/game.types";
 import type { LobbyState } from "../../shared/types/socket.types";
+import { GameBoard } from "./features/game/GameBoard";
 import { LandingPage } from "./features/lobby/LandingPage";
 import { WaitingRoom } from "./features/lobby/WaitingRoom";
 import { socket } from "./socket";
 
 export function App() {
   const [lobby, setLobby] = useState<LobbyState | null>(null);
+  const [gameState, setGameState] = useState<GameState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [gameError, setGameError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!socket.connected) {
       socket.connect();
     }
 
-    const handleLobbyStateChange = (nextLobby: LobbyState) => {
+    const handleLobbyUpdated = (updatedLobby: LobbyState) => {
       setError(null);
-      setLobby({ ...nextLobby, players: [...nextLobby.players] });
+      setLobby({ ...updatedLobby, players: [...updatedLobby.players] });
     };
 
     const handleLobbyError = (message: string) => {
       setError(message);
     };
 
-    socket.on("lobby_updated", handleLobbyStateChange);
-    socket.on("game_started", handleLobbyStateChange);
+    const handleGameStarted = (payload: {
+      lobby: LobbyState;
+      gameState: GameState;
+    }) => {
+      setError(null);
+      setGameError(null);
+      setLobby({ ...payload.lobby, players: [...payload.lobby.players] });
+      setGameState(payload.gameState);
+    };
+
+    const handleGameUpdated = (nextGameState: GameState) => {
+      setGameError(null);
+      setGameState(nextGameState);
+    };
+
+    const handleGameError = (message: string) => {
+      setGameError(message);
+    };
+
+    socket.on("lobby_updated", handleLobbyUpdated);
     socket.on("lobby_error", handleLobbyError);
+    socket.on("game_started", handleGameStarted);
+    socket.on("game_updated", handleGameUpdated);
+    socket.on("game_error", handleGameError);
 
     return () => {
-      socket.off("lobby_updated", handleLobbyStateChange);
-      socket.off("game_started", handleLobbyStateChange);
+      socket.off("lobby_updated", handleLobbyUpdated);
       socket.off("lobby_error", handleLobbyError);
+      socket.off("game_started", handleGameStarted);
+      socket.off("game_updated", handleGameUpdated);
+      socket.off("game_error", handleGameError);
     };
   }, []);
 
@@ -48,7 +76,9 @@ export function App() {
       socket.emit("leave_lobby", { code: lobby.code });
     }
     setLobby(null);
+    setGameState(null);
     setError(null);
+    setGameError(null);
   };
 
   const handleStartGame = () => {
@@ -57,27 +87,38 @@ export function App() {
     socket.emit("start_game", { code: lobby.code });
   };
 
-  if (lobby?.status === "playing") {
+  const handlePlaceBid = (bid: number) => {
+    if (!gameState) return;
+    socket.emit("place_bid", { code: gameState.lobbyCode, bid });
+  };
+
+  const handlePlayCard = (cardId: string) => {
+    if (!gameState) return;
+    socket.emit("play_card", { code: gameState.lobbyCode, cardId });
+  };
+
+  const handleChooseTrump = (suit: CardSuit) => {
+    if (!gameState) return;
+    socket.emit("choose_trump", { code: gameState.lobbyCode, suit });
+  };
+
+  const handleNextRound = () => {
+    if (!gameState) return;
+    socket.emit("next_round", { code: gameState.lobbyCode });
+  };
+
+  if (lobby?.status === "playing" && gameState) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 text-slate-100">
-        <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/90 p-8 text-center shadow-2xl">
-          <p className="text-xs font-semibold tracking-widest text-amber-400 uppercase">
-            Lobby {lobby.code}
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-white">
-            Spiel gestartet
-          </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Spieler im Raum: {lobby.players.map((p) => p.name).join(", ")}
-          </p>
-          <button
-            onClick={handleLeaveLobby}
-            className="mt-6 w-full rounded-xl border border-slate-700 py-3 text-sm font-semibold text-slate-300 transition hover:bg-slate-800 cursor-pointer"
-          >
-            Lobby verlassen
-          </button>
-        </div>
-      </div>
+      <GameBoard
+        gameState={gameState}
+        currentSocketId={socket.id}
+        gameError={gameError}
+        onPlaceBid={handlePlaceBid}
+        onPlayCard={handlePlayCard}
+        onChooseTrump={handleChooseTrump}
+        onNextRound={handleNextRound}
+        onLeaveLobby={handleLeaveLobby}
+      />
     );
   }
 

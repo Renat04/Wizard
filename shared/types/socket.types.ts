@@ -1,5 +1,8 @@
+import type { CardSuit } from "../logic/card.types.js";
+import type { GameState } from "../logic/game.types.js";
+
 export interface Player {
-  id: string; // Socket-ID
+  id: string;
   name: string;
   isHost: boolean;
 }
@@ -7,22 +10,26 @@ export interface Player {
 export type LobbyStatus = "waiting" | "playing";
 
 export interface LobbyState {
-  code: string; // 4-stelliger Raumcode (z. B. "K7M2")
+  code: string;
   players: Player[];
   status: LobbyStatus;
 }
 
-// Events, die der Client an den Server sendet
 export interface ClientToServerEvents {
   create_lobby: (payload: { playerName: string }) => void;
   join_lobby: (payload: { code: string; playerName: string }) => void;
   leave_lobby: (payload: { code: string }) => void;
   start_game: (payload: { code: string }) => void;
+  place_bid: (payload: { code: string; bid: number }) => void;
+  play_card: (payload: { code: string; cardId: string }) => void;
+  next_round: (payload: { code: string }) => void;
+  choose_trump: (payload: { code: string; suit: CardSuit }) => void;
 }
 
-// Events, die der Server an den Client sendet
 export interface ServerToClientEvents {
   lobby_updated: (lobby: LobbyState) => void;
   lobby_error: (message: string) => void;
-  game_started: (lobby: LobbyState) => void;
+  game_started: (payload: { lobby: LobbyState; gameState: GameState }) => void;
+  game_updated: (gameState: GameState) => void;
+  game_error: (message: string) => void;
 }

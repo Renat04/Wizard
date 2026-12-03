@@ -1,32 +1,35 @@
-import express from "express";
 import cors from "cors";
-import { createServer } from "http";
+import express from "express";
+import { createServer } from "node:http";
 import { Server } from "socket.io";
-import {
+import type {
   ClientToServerEvents,
   ServerToClientEvents,
 } from "../../shared/types/socket.types.js";
 import { LobbyManager } from "./lobbymanager.js";
 
+const PORT = Number(process.env.PORT) || 3001;
+
 const app = express();
 app.use(cors());
+app.use(express.json());
 
-app.get("/", (_req, res) => {
-  res.send("Wizard Socket Server läuft");
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
 });
 
 const httpServer = createServer(app);
+
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: {
-    origin: "http://localhost:5173",
-    methods: ["GET", "POST"],
+    origin: "*",
   },
 });
 
 const lobbyManager = new LobbyManager();
 
 io.on("connection", (socket) => {
-  console.log("Verbunden:", socket.id);
+  console.log("Client verbunden:", socket.id);
 
   socket.on("create_lobby", ({ playerName }) => {
     const lobby = lobbyManager.createLobby(socket.id, playerName);
@@ -35,7 +38,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("join_lobby", ({ code, playerName }) => {
-    const result = lobbyManager.joinLobby(code, socket.id, playerName);
+    const result = lobbyManager.joinLobby(socket.id, code, playerName);
 
     if (result.error || !result.lobby) {
       socket.emit("lobby_error", result.error ?? "Beitritt fehlgeschlagen.");
@@ -46,38 +49,84 @@ io.on("connection", (socket) => {
     io.to(result.lobby.code).emit("lobby_updated", result.lobby);
   });
 
-  socket.on("disconnect", () => {
-    const updated = lobbyManager.removePlayer(socket.id);
-    if (updated) {
-      io.to(updated.code).emit("lobby_updated", updated.lobby);
-    }
-  });
-
   socket.on("leave_lobby", ({ code }) => {
     const normalizedCode = code.trim().toUpperCase();
     socket.leave(normalizedCode);
 
     const updated = lobbyManager.removePlayer(socket.id);
-    if (updated) {
+    if (updated && updated.lobby) {
       io.to(updated.code).emit("lobby_updated", updated.lobby);
     }
   });
 
   socket.on("start_game", ({ code }) => {
     console.log("start_game empfangen für:", code, "von:", socket.id);
-    const result = lobbyManager.startGame(code, socket.id);
+    const result = lobbyManager.startGameWithState(code, socket.id);
 
-    if (result.error || !result.lobby) {
+    if (result.error || !result.lobby || !result.gameState) {
       socket.emit("lobby_error", result.error ?? "Spielstart fehlgeschlagen.");
       return;
     }
 
     io.to(result.lobby.code).emit("lobby_updated", result.lobby);
-    io.to(result.lobby.code).emit("game_started", result.lobby);
+    io.to(result.lobby.code).emit("game_started", {
+      lobby: result.lobby,
+      gameState: result.gameState,
+    });
+  });
+
+  socket.on("place_bid", ({ code, bid }) => {
+    const result = lobbyManager.placeBid(code, socket.id, bid);
+    if (result.error || !result.gameState) {
+      socket.emit("game_error", result.error ?? "Ansage fehlgeschlagen.");
+      return;
+    }
+
+    io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
+  });
+
+  socket.on("play_card", ({ code, cardId }) => {
+    const result = lobbyManager.playGameCard(code, socket.id, cardId);
+    if (result.error || !result.gameState) {
+      socket.emit("game_error", result.error ?? "Zug fehlgeschlagen.");
+      return;
+    }
+
+    io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
+  });
+
+  socket.on("choose_trump", ({ code, suit }) => {
+    const result = lobbyManager.chooseTrump(code, suit);
+    if (result.error || !result.gameState) {
+      socket.emit("game_error", result.error ?? "Trumpfwahl fehlgeschlagen.");
+      return;
+    }
+
+    io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
+  });
+
+  socket.on("next_round", ({ code }) => {
+    const result = lobbyManager.nextRound(code);
+    if (result.error || !result.gameState) {
+      socket.emit(
+        "game_error",
+        result.error ?? "Nächste Runde fehlgeschlagen.",
+      );
+      return;
+    }
+
+    io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("Client getrennt:", socket.id);
+    const updated = lobbyManager.removePlayer(socket.id);
+    if (updated && updated.lobby) {
+      io.to(updated.code).emit("lobby_updated", updated.lobby);
+    }
   });
 });
 
-const PORT = 3001;
 httpServer.listen(PORT, () => {
   console.log(`Wizard Server läuft auf http://localhost:${PORT}`);
 });
