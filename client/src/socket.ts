@@ -4,7 +4,13 @@ import type {
   ServerToClientEvents,
 } from "../../shared/types/socket.types";
 
+const SERVER_URL =
+  import.meta.env.VITE_SERVER_URL ||
+  (typeof window !== "undefined"
+    ? window.location.origin
+    : "http://localhost:3001");
+
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  "http://localhost:3001",
+  SERVER_URL,
   { autoConnect: false },
 );

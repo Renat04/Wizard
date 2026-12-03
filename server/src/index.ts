@@ -9,9 +9,14 @@ import type {
 import { LobbyManager } from "./lobbymanager.js";
 
 const PORT = Number(process.env.PORT) || 3001;
+const ALLOWED_ORIGIN = process.env.CLIENT_URL || "*";
 
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: ALLOWED_ORIGIN,
+  }),
+);
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
@@ -22,7 +27,7 @@ const httpServer = createServer(app);
 
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: {
-    origin: "*",
+    origin: ALLOWED_ORIGIN,
   },
 });
 
@@ -127,6 +132,6 @@ io.on("connection", (socket) => {
   });
 });
 
-httpServer.listen(PORT, () => {
-  console.log(`Wizard Server läuft auf http://localhost:${PORT}`);
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`Wizard Server läuft auf Port ${PORT}`);
 });
