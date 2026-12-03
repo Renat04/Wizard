@@ -65,4 +65,28 @@ export class LobbyManager {
     }
     return null;
   }
+
+  startGame(
+    code: string,
+    requesterId: string,
+  ): { lobby?: LobbyState; error?: string } {
+    const normalizedCode = code.trim().toUpperCase();
+    const lobby = this.lobbies.get(normalizedCode);
+
+    if (!lobby) {
+      return { error: "Lobby nicht gefunden." };
+    }
+
+    const requester = lobby.players.find((p) => p.id === requesterId);
+    if (!requester || !requester.isHost) {
+      return { error: "Nur der Host kann das Spiel starten." };
+    }
+
+    if (lobby.players.length < 2) {
+      return { error: "Mindestens 2 Spieler werden benötigt." };
+    }
+
+    lobby.status = "playing";
+    return { lobby };
+  }
 }

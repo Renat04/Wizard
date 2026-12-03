@@ -4,13 +4,20 @@ interface WaitingRoomProps {
   lobby: LobbyState;
   currentSocketId?: string;
   onLeaveLobby: () => void;
+  onStartGame: () => void;
 }
 
 export function WaitingRoom({
   lobby,
   currentSocketId,
   onLeaveLobby,
+  onStartGame,
 }: WaitingRoomProps) {
+  const isHost = lobby.players.some(
+    (player) => player.id === currentSocketId && player.isHost,
+  );
+  const canStart = isHost && lobby.players.length >= 2;
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 text-slate-100">
       <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
@@ -51,6 +58,20 @@ export function WaitingRoom({
             ))}
           </ul>
         </div>
+
+        {isHost ? (
+          <button
+            onClick={onStartGame}
+            disabled={!canStart}
+            className="mb-3 w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            {canStart ? "Spiel starten" : "Warte auf min. 2 Spieler"}
+          </button>
+        ) : (
+          <p className="mb-3 text-center text-xs text-slate-400">
+            Warte darauf, dass der Host das Spiel startet…
+          </p>
+        )}
 
         <button
           onClick={onLeaveLobby}
