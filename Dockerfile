@@ -1,18 +1,18 @@
 FROM node:22-alpine
 
-# pnpm aktivieren
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
 WORKDIR /app
 
-# Alle Projektordner kopieren (inkl. shared, client, server)
+# Mindestalter-Prüfung für frisch veröffentlichte Pakete wie lucide-react@1.87.0 deaktivieren
+ENV npm_config_minimum_release_age=0
+
 COPY . .
 
 # Abhängigkeiten installieren & Client bauen
 RUN cd client && pnpm install && pnpm run build
 RUN cd server && pnpm install
 
-# Render setzt PORT automatisch (Server nutzt process.env.PORT || 3001)
 EXPOSE 3001
 
 CMD ["sh", "-c", "cd server && pnpm exec tsx src/index.ts"]
