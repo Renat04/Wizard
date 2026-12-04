@@ -1,17 +1,18 @@
 FROM node:22-alpine
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Dieselbe pnpm-Version wie lokal aktivieren
+RUN corepack enable && corepack prepare pnpm@10.8.0 --activate
 
 WORKDIR /app
 
-# Mindestalter-Prüfung für frisch veröffentlichte Pakete wie lucide-react@1.87.0 deaktivieren
-ENV npm_config_minimum_release_age=0
+# Mindestalter-Sperre für frisch veröffentlichte Pakete im Build deaktivieren
+ENV PNPM_MINIMUM_RELEASE_AGE=0
 
 COPY . .
 
 # Abhängigkeiten installieren & Client bauen
-RUN cd client && pnpm install && pnpm run build
-RUN cd server && pnpm install
+RUN cd client && pnpm install --config.minimumReleaseAge=0 && pnpm run build
+RUN cd server && pnpm install --config.minimumReleaseAge=0
 
 EXPOSE 3001
 
