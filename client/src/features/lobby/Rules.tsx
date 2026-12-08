@@ -33,56 +33,55 @@ export function Rules({ isOpen, onClose }: RulesProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+      style={{ imageRendering: "pixelated" }}
+      className="font-retro fixed inset-0 z-50 flex items-center justify-center bg-[#0d0603]/80 p-4 select-none"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
+        className="w-full max-w-md border-4 border-[#1a0d06] bg-[#2c170c] p-5 sm:p-6 text-[#f4e3c1] shadow-[inset_0_4px_0_rgba(255,214,138,0.22),inset_0_-4px_0_rgba(12,5,2,0.7),0_10px_0_#0d0603,0_20px_35px_rgba(0,0,0,0.8)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Kopfzeile */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 className="text-lg font-bold text-amber-400">
-            Spielregeln – Wizard
+        <div className="flex items-center justify-between border-b-4 border-[#1a0d06] pb-3">
+          <h2 className="font-pixel text-xs sm:text-sm text-[#f5b727]">
+            SPIELREGELN – WIZARD
           </h2>
           <button
             onClick={onClose}
-            className="rounded-lg px-2.5 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="border-2 border-[#1a0d06] bg-[#5c3018] px-2.5 py-1 font-pixel text-[10px] text-[#f5e4c3] shadow-[0_2px_0_#1a0d06] transition hover:bg-[#733d20] active:translate-y-0.5 cursor-pointer"
             aria-label="Schließen"
           >
             ✕
           </button>
         </div>
 
-        {/* Inhalt */}
-        <div className="my-5 min-h-32">
-          <h3 className="mb-2 text-base font-semibold text-white">
+        {/* Pergament-Regelblatt */}
+        <div className="my-5 min-h-36 border-4 border-[#1a0d06] bg-[#f2dfb6] p-4 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_4px_0_#120804]">
+          <h3 className="mb-2.5 font-pixel text-[11px] leading-snug text-[#22130a]">
             {current.title}
           </h3>
-          <p className="text-sm leading-relaxed text-slate-300">
-            {current.text}
-          </p>
+          <p className="text-xl leading-snug text-[#3a200e]">{current.text}</p>
         </div>
 
         {/* Seiten-Indikator & Navigation */}
-        <div className="flex items-center justify-between border-t border-slate-800 pt-4">
+        <div className="flex items-center justify-between border-t-4 border-[#1a0d06] pt-4 gap-2">
           <button
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+            className="border-4 border-[#1a0d06] bg-[#3d2111] px-3 py-1.5 font-pixel text-[9px] text-[#e7cfa2] shadow-[inset_0_2px_0_rgba(255,215,150,0.15),0_3px_0_#120804] transition hover:bg-[#522d18] active:translate-y-0.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
           >
-            Zurück
+            ZURÜCK
           </button>
 
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             {RULE_STEPS.map((_, idx) => (
               <button
                 key={idx}
                 onClick={() => setStep(idx)}
-                className={`h-2 w-2 rounded-full transition-all cursor-pointer ${
+                className={`h-3 border-2 border-[#1a0d06] transition-all cursor-pointer ${
                   idx === step
-                    ? "w-5 bg-amber-400"
-                    : "bg-slate-600 hover:bg-slate-500"
+                    ? "w-6 bg-[#f5b727]"
+                    : "w-3 bg-[#5c3018] hover:bg-[#733d20]"
                 }`}
                 aria-label={`Regel ${idx + 1}`}
               />
@@ -92,16 +91,16 @@ export function Rules({ isOpen, onClose }: RulesProps) {
           {step < RULE_STEPS.length - 1 ? (
             <button
               onClick={() => setStep((s) => s + 1)}
-              className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 cursor-pointer"
+              className="border-4 border-[#1a0d06] bg-[#f5b727] px-3.5 py-1.5 font-pixel text-[9px] text-[#1a0d06] shadow-[inset_0_2px_0_#ffe484,0_3px_0_#120804] transition hover:bg-[#ffca3a] active:translate-y-0.5 cursor-pointer"
             >
-              Weiter
+              WEITER
             </button>
           ) : (
             <button
               onClick={onClose}
-              className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer"
+              className="border-4 border-[#1a0d06] bg-[#38b764] px-3.5 py-1.5 font-pixel text-[9px] text-[#101c12] shadow-[inset_0_2px_0_#7be09b,0_3px_0_#120804] transition hover:bg-[#46ca73] active:translate-y-0.5 cursor-pointer"
             >
-              Verstanden
+              VERSTANDEN
             </button>
           )}
         </div>

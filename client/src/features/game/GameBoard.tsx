@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import type { CardSuit } from "../../../../shared/logic/card.types";
 import type {
   GameState,
@@ -34,11 +34,11 @@ const SUIT_LABEL: Record<CardSuit, string> = {
 
 const SUIT_BUTTON_STYLE: Record<CardSuit, string> = {
   purple:
-    "border-purple-400/50 bg-purple-500/20 text-purple-200 hover:bg-purple-500/35",
-  blue: "border-sky-400/50 bg-sky-500/20 text-sky-200 hover:bg-sky-500/35",
+    "border-amber-950 bg-purple-700 text-amber-100 shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_#1a0d06] hover:bg-purple-600",
+  blue: "border-amber-950 bg-sky-700 text-amber-100 shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_#1a0d06] hover:bg-sky-600",
   orange:
-    "border-orange-400/50 bg-orange-500/20 text-orange-200 hover:bg-orange-500/35",
-  red: "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/35",
+    "border-amber-950 bg-orange-600 text-amber-100 shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_#1a0d06] hover:bg-orange-500",
+  red: "border-amber-950 bg-rose-700 text-amber-100 shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_#1a0d06] hover:bg-rose-600",
 };
 
 function getOpponentSeatCoords(index: number, total: number): SeatCoords {
@@ -106,12 +106,13 @@ function getOpponentCardFanStyle(
   return {
     transform: `rotate(${baseTilt + fanSpread}deg) translateY(${liftOffset}px)`,
     zIndex: cardIdx + 1,
+    imageRendering: "pixelated",
   };
 }
 
 function getHandCardStyle(index: number, total: number): CSSProperties {
   if (total <= 1) {
-    return {};
+    return { imageRendering: "pixelated" };
   }
   const mid = (total - 1) / 2;
   const offset = index - mid;
@@ -121,7 +122,39 @@ function getHandCardStyle(index: number, total: number): CSSProperties {
   return {
     transform: `perspective(800px) rotateX(6deg) rotateZ(${angle}deg) translateY(${liftY}px)`,
     zIndex: index + 1,
+    imageRendering: "pixelated",
   };
+}
+
+function TavernTorch({ side }: { side: "left" | "right" }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none hidden md:flex flex-col items-center gap-1 ${
+        side === "left" ? "left-6 top-24" : "right-6 top-24"
+      } fixed z-10`}
+    >
+      <div className="relative h-7 w-5">
+        <div className="mx-auto h-3 w-2 border-2 border-[#1a0d06] bg-[#ffe066] animate-pulse" />
+        <div className="mx-auto -mt-0.5 h-4 w-4 border-2 border-[#1a0d06] bg-[#ff6a1a] shadow-[0_0_16px_rgba(255,140,30,0.85)]" />
+      </div>
+      <div className="h-3 w-6 border-2 border-[#1a0d06] bg-[#4a2815]" />
+      <div className="h-7 w-2.5 border-2 border-[#1a0d06] bg-[#2c170c]" />
+    </div>
+  );
+}
+
+function TavernBarrel({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none hidden lg:flex flex-col justify-between h-20 w-16 border-4 border-[#1a0d06] bg-[#6e3b1e] shadow-[inset_4px_0_0_rgba(255,214,150,0.18),inset_-4px_0_0_rgba(15,7,3,0.5),0_6px_0_#0d0603] ${className}`}
+    >
+      <div className="h-2 w-full bg-[#2f3640] border-b-2 border-[#1a0d06]" />
+      <div className="mx-auto h-1.5 w-8 bg-[#4a2612]" />
+      <div className="h-2 w-full bg-[#2f3640] border-t-2 border-[#1a0d06]" />
+    </div>
+  );
 }
 
 export function GameBoard({
@@ -164,7 +197,7 @@ export function GameBoard({
         ? "Alle Farben"
         : SUIT_LABEL[gameState.trumpSuit];
 
-  const handleBidSubmit = (e: React.FormEvent) => {
+  const handleBidSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!isMyTurn || gameState.phase !== "bidding") return;
     const clamped = Math.max(0, Math.min(gameState.cardsPerPlayer, bidInput));
@@ -172,59 +205,85 @@ export function GameBoard({
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between overflow-hidden bg-linear-to-b from-sky-500 via-cyan-700 to-slate-950 p-3 sm:p-5 text-slate-100 select-none">
+    <div
+      style={{ imageRendering: "pixelated" }}
+      className="font-retro relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#1a0e08] bg-[radial-gradient(ellipse_at_50%_46%,rgba(255,164,45,0.22)_0%,rgba(128,56,16,0.14)_40%,rgba(14,8,4,0.92)_82%),repeating-linear-gradient(90deg,#23130b_0px,#23130b_72px,#140b06_72px,#140b06_84px,#2a170d_84px,#2a170d_156px,#140b06_156px,#140b06_168px),repeating-linear-gradient(0deg,rgba(255,205,135,0.03)_0px,rgba(255,205,135,0.03)_4px,rgba(10,5,2,0.25)_4px,rgba(10,5,2,0.25)_12px)] p-3 sm:p-5 text-[#f4e3c1] select-none"
+    >
+      {/* Oberer 8-Bit Deckenbalken der Taverne */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-5 border-b-4 border-[#120904] bg-[#2e180d] shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
+      />
+
+      {/* Linke & rechte Wandfackel in der Taverne */}
+      <TavernTorch side="left" />
+      <TavernTorch side="right" />
+
+      {/* 8-Bit Bierfässer im Hintergrund links & rechts */}
+      <TavernBarrel className="fixed bottom-8 left-6 z-10" />
+      <TavernBarrel className="fixed bottom-8 right-6 z-10" />
+
+      {/* Dezent-retro 8-Bit Scanline-Overlay */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0.15)_0px,rgba(0,0,0,0.15)_2px,transparent_2px,transparent_6px)]"
+      />
+
       {/* Kopfzeile */}
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/20 bg-slate-950/65 px-4 py-2.5 shadow-xl backdrop-blur">
-        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-          <span className="rounded-lg bg-amber-400/20 px-2.5 py-1 font-extrabold tracking-wider text-amber-300 uppercase">
-            {gameState.lobbyCode}
+      <header className="relative z-20 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-4 border-[#1a0d06] bg-[#2c170c]/95 px-4 py-2.5 shadow-[inset_0_3px_0_rgba(255,214,138,0.2),0_6px_0_#0d0603]">
+        <div className="flex flex-wrap items-center gap-3 text-sm sm:text-base">
+          <span className="border-2 border-[#1a0d06] bg-[#f5b727] px-2.5 py-0.5 font-pixel text-[10px] sm:text-xs font-bold tracking-wider text-[#1a0d06] uppercase shadow-[0_3px_0_#1a0d06]">
+            TISCH {gameState.lobbyCode}
           </span>
-          <span className="font-bold text-white">
-            Runde {gameState.roundNumber}/{gameState.maxRounds}
+          <span className="font-pixel text-[10px] sm:text-xs text-[#f6dfa8]">
+            RUNDE {gameState.roundNumber}/{gameState.maxRounds}
           </span>
-          <span className="text-slate-200">
-            Trumpf: <strong className="text-amber-300">{trumpDisplay}</strong>
+          <span className="text-base sm:text-lg text-[#e7cfa2]">
+            Trumpf:{" "}
+            <strong className="font-pixel text-[10px] sm:text-xs text-[#ffbe3b]">
+              {trumpDisplay}
+            </strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-semibold text-slate-200">
-            {gameState.phase === "bidding" && "Ansagephase"}
-            {gameState.phase === "playing" && "Stichphase"}
-            {gameState.phase === "round_end" && "Rundenende"}
-            {gameState.phase === "game_over" && "Spiel beendet"}
+          <span className="border-2 border-[#1a0d06] bg-[#1c0e07] px-2.5 py-1 font-pixel text-[10px] text-[#f2dfb6]">
+            {gameState.phase === "bidding" && "ANSAGE"}
+            {gameState.phase === "playing" && "STICH"}
+            {gameState.phase === "round_end" && "RUNDENENDE"}
+            {gameState.phase === "game_over" && "ENDE"}
           </span>
           <button
             onClick={onLeaveLobby}
-            className="rounded-xl border border-white/20 bg-slate-900/75 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 cursor-pointer"
+            className="border-2 border-[#1a0d06] bg-[#5c3018] px-3 py-1 font-pixel text-[10px] text-[#f5e4c3] shadow-[inset_0_2px_0_rgba(255,215,150,0.22),0_3px_0_#1a0d06] transition hover:bg-[#733d20] active:translate-y-0.5 cursor-pointer"
           >
-            Verlassen
+            VERLASSEN
           </button>
         </div>
       </header>
 
       {gameError && (
-        <div className="mx-auto mt-2 w-full max-w-md rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-center text-xs font-semibold text-rose-100">
+        <div className="relative z-20 mx-auto mt-2 w-full max-w-md border-4 border-[#1a0d06] bg-[#7f1d1d] px-4 py-2 text-center font-pixel text-[10px] text-amber-100 shadow-[0_4px_0_#1a0d06]">
           {gameError}
         </div>
       )}
 
-      {/* 2.5D-Spieltisch & Sitzplätze */}
-      <main className="relative mx-auto my-2 flex w-full max-w-6xl flex-1 items-center justify-center min-h-[26rem]">
-        {/* Unterer 2,5D-Sockel / Tischkante */}
+      {/* 8-Bit Tavernen-Holztisch & Sitzplätze */}
+      <main className="relative z-20 mx-auto my-2 flex w-full max-w-6xl flex-1 items-center justify-center min-h-[26rem]">
+        {/* Unterer 2,5D-Holzsockel / Tischkante */}
         <div
           style={{
             transform: "perspective(1100px) rotateX(22deg) translateY(18px)",
           }}
-          className="pointer-events-none absolute h-[22rem] sm:h-[25rem] w-full max-w-6xl rounded-[999px] bg-emerald-950/90 shadow-[0_32px_60px_rgba(0,0,0,0.65)]"
+          className="pointer-events-none absolute h-[22rem] sm:h-[25rem] w-full max-w-6xl rounded-[999px] border-4 border-[#120904] bg-[#221007] shadow-[0_32px_60px_rgba(0,0,0,0.82)]"
         />
 
-        {/* Haupt-Tischplatte in 2,5D-Perspektive */}
+        {/* Haupt-Tavernentisch aus massivem 8-Bit-Eichenholz */}
         <div
           style={{
             transform: "perspective(1100px) rotateX(20deg)",
           }}
-          className="relative h-[22rem] sm:h-[25rem] w-full max-w-6xl rounded-[999px] border-8 border-lime-200/40 bg-radial from-lime-400 via-emerald-500 to-teal-700 shadow-[inset_0_6px_22px_rgba(255,255,255,0.35),inset_0_-14px_28px_rgba(6,78,59,0.75)]"
+          className="relative h-[22rem] sm:h-[25rem] w-full max-w-6xl rounded-[999px] border-8 border-[#1a0d06] bg-[repeating-linear-gradient(0deg,rgba(255,216,156,0.05)_0px,rgba(255,216,156,0.05)_4px,rgba(20,9,4,0.24)_4px,rgba(20,9,4,0.24)_10px),repeating-linear-gradient(90deg,rgba(255,205,130,0.025)_0px,rgba(255,205,130,0.025)_6px,rgba(15,7,3,0.16)_6px,rgba(15,7,3,0.16)_14px),radial-gradient(circle_at_50%_45%,#9c582d_0%,#68371b_58%,#3e1f0e_100%)] shadow-[inset_0_0_0_4px_#ba6e3c,inset_0_10px_24px_rgba(255,192,104,0.24),inset_0_-16px_30px_rgba(16,7,3,0.82)]"
         >
           {/* Tischmitte: Deck/Trumpf & Stichkarten */}
           <div className="absolute inset-0 flex items-center justify-center gap-6 sm:gap-10">
@@ -235,27 +294,27 @@ export function GameBoard({
                     faceDown
                     size="md"
                     style={{ imageRendering: "pixelated" }}
-                    className="-rotate-6 border-white/50 shadow-[0_12px_20px_rgba(0,0,0,0.55)]"
+                    className="-rotate-6 border-2 border-[#1a0d06] shadow-[0_12px_20px_rgba(0,0,0,0.65)]"
                   />
                   <div className="-ml-14 rotate-6">
                     <PlayingCard
                       card={gameState.trumpCard}
                       size="md"
                       style={{ imageRendering: "pixelated" }}
-                      className="ring-2 ring-amber-300 shadow-[0_14px_24px_rgba(0,0,0,0.6)]"
+                      className="border-2 border-[#f5b727] shadow-[0_14px_24px_rgba(0,0,0,0.75)]"
                     />
                   </div>
                 </div>
-                <span className="rounded-full bg-slate-950/85 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-amber-300 uppercase shadow">
-                  Trumpf
+                <span className="border-2 border-[#1a0d06] bg-[#f2dfb6] px-2.5 py-0.5 font-pixel text-[9px] font-bold tracking-wide text-[#22130a] uppercase shadow-[0_3px_0_#1a0d06]">
+                  TRUMPF
                 </span>
               </div>
             )}
 
             <div className="relative flex min-h-36 min-w-44 items-center justify-center">
               {gameState.trickCards.length === 0 ? (
-                <div className="rounded-2xl border-2 border-dashed border-white/40 bg-slate-950/25 px-5 py-6 text-center text-xs font-bold text-white/85">
-                  Stichbereich
+                <div className="border-2 border-dashed border-[#f2dfb6]/65 bg-[#231209]/55 px-5 py-6 text-center font-pixel text-[10px] leading-relaxed text-[#f2dfb6]/90">
+                  STICHBEREICH
                 </div>
               ) : (
                 <div className="flex items-center -space-x-8">
@@ -285,9 +344,9 @@ export function GameBoard({
                           card={entry.card}
                           size="md"
                           style={{ imageRendering: "pixelated" }}
-                          className="shadow-[0_14px_24px_rgba(0,0,0,0.55)]"
+                          className="border-2 border-[#1a0d06] shadow-[0_14px_24px_rgba(0,0,0,0.65)]"
                         />
-                        <span className="mt-1 rounded bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="mt-1 border border-[#1a0d06] bg-[#f2dfb6] px-1.5 py-0.5 font-pixel text-[8px] font-bold text-[#22130a] shadow-[0_2px_0_#1a0d06]">
                           {owner?.name ?? "Spieler"}
                         </span>
                       </div>
@@ -332,18 +391,18 @@ export function GameBoard({
 
               <div className="flex flex-col items-center">
                 <div
-                  className={`flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border-2 text-lg font-black shadow-[0_10px_20px_rgba(0,0,0,0.5)] ${
+                  className={`flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-4 border-[#1a0d06] font-pixel text-xs sm:text-sm font-bold shadow-[0_6px_0_#120804] ${
                     activeTurn
-                      ? "border-amber-300 bg-amber-400 text-slate-950 ring-4 ring-amber-300/40"
-                      : "border-white/80 bg-slate-900 text-white"
+                      ? "bg-[#f5b727] text-[#1a0d06] ring-4 ring-[#ffbe3b]/45"
+                      : "bg-[#2c170c] text-[#f5e4c3]"
                   }`}
                 >
                   {opponent.name.slice(0, 2).toUpperCase()}
                 </div>
-                <span className="mt-1 max-w-24 truncate rounded-md bg-slate-950/85 px-2 py-0.5 text-[11px] font-bold text-white shadow">
+                <span className="mt-1 max-w-28 truncate border-2 border-[#1a0d06] bg-[#24130a] px-2 py-0.5 font-pixel text-[9px] text-[#f5e4c3] shadow-[0_3px_0_#120804]">
                   {opponent.name}
                 </span>
-                <span className="mt-0.5 rounded bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                <span className="mt-0.5 border border-[#1a0d06] bg-[#170c06]/95 px-1.5 py-0.5 text-sm text-[#f5c451]">
                   {opponent.bid ?? "–"} Ans · {opponent.tricksWon} St ·{" "}
                   {opponent.score} Pkt
                 </span>
@@ -356,16 +415,16 @@ export function GameBoard({
         {gameState.trumpCard?.kind === "special" &&
           gameState.trumpCard.special === "wizard" &&
           gameState.trumpSuit === "none" && (
-            <div className="absolute bottom-2 z-30 rounded-2xl border border-purple-300/50 bg-slate-950/90 px-4 py-2.5 shadow-2xl backdrop-blur">
-              <p className="mb-1.5 text-center text-xs font-bold text-purple-200">
-                Trumpf-Zauberer – Farbe wählen:
+            <div className="absolute bottom-2 z-30 border-4 border-[#1a0d06] bg-[#f2dfb6] px-4 py-2.5 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_6px_0_#120804]">
+              <p className="mb-1.5 text-center font-pixel text-[10px] text-[#22130a]">
+                TRUMPF-ZAUBERER – FARBE WÄHLEN:
               </p>
               <div className="flex gap-2">
                 {(["purple", "blue", "orange", "red"] as const).map((suit) => (
                   <button
                     key={suit}
                     onClick={() => onChooseTrump(suit)}
-                    className={`rounded-lg border px-3 py-1 text-xs font-extrabold transition cursor-pointer ${SUIT_BUTTON_STYLE[suit]}`}
+                    className={`border-2 px-3 py-1 font-pixel text-[10px] transition cursor-pointer ${SUIT_BUTTON_STYLE[suit]}`}
                   >
                     {SUIT_LABEL[suit]}
                   </button>
@@ -377,10 +436,10 @@ export function GameBoard({
         {gameState.phase === "bidding" && isMyTurn && (
           <form
             onSubmit={handleBidSubmit}
-            className="absolute bottom-2 z-30 flex items-center gap-2.5 rounded-2xl border border-amber-300/60 bg-slate-950/90 px-4 py-2.5 shadow-2xl backdrop-blur"
+            className="absolute bottom-2 z-30 flex items-center gap-2.5 border-4 border-[#1a0d06] bg-[#f2dfb6] px-4 py-2.5 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_6px_0_#120804]"
           >
-            <label className="text-xs font-bold text-amber-200">
-              Ansage (0–{gameState.cardsPerPlayer}):
+            <label className="font-pixel text-[10px] text-[#22130a]">
+              ANSAGE (0–{gameState.cardsPerPlayer}):
             </label>
             <input
               type="number"
@@ -388,11 +447,11 @@ export function GameBoard({
               max={gameState.cardsPerPlayer}
               value={bidInput}
               onChange={(e) => setBidInput(Number(e.target.value))}
-              className="w-14 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1 text-center text-sm font-bold text-white"
+              className="w-14 border-2 border-[#1a0d06] bg-[#fff8e7] px-2 py-1 text-center font-pixel text-xs text-[#22130a]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300 cursor-pointer"
+              className="border-2 border-[#1a0d06] bg-[#f5b727] px-3.5 py-1.5 font-pixel text-[10px] text-[#1a0d06] shadow-[inset_0_2px_0_#ffe484,0_3px_0_#1a0d06] transition hover:bg-[#ffca3a] active:translate-y-0.5 cursor-pointer"
             >
               OK
             </button>
@@ -400,29 +459,29 @@ export function GameBoard({
         )}
 
         {gameState.phase === "round_end" && (
-          <div className="absolute bottom-2 z-30 flex items-center gap-3 rounded-2xl border border-emerald-300/50 bg-slate-950/90 px-4 py-2.5 shadow-2xl backdrop-blur">
-            <span className="text-xs font-bold text-emerald-200">
-              Runde {gameState.roundNumber} beendet
+          <div className="absolute bottom-2 z-30 flex items-center gap-3 border-4 border-[#1a0d06] bg-[#f2dfb6] px-4 py-2.5 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_6px_0_#120804]">
+            <span className="font-pixel text-[10px] text-[#22130a]">
+              RUNDE {gameState.roundNumber} BEENDET
             </span>
             <button
               onClick={onNextRound}
-              className="rounded-xl bg-emerald-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-300 cursor-pointer"
+              className="border-2 border-[#1a0d06] bg-[#38b764] px-3.5 py-1.5 font-pixel text-[10px] text-[#121a12] shadow-[inset_0_2px_0_#7be09b,0_3px_0_#1a0d06] transition hover:bg-[#46ca73] active:translate-y-0.5 cursor-pointer"
             >
-              Nächste Runde
+              NÄCHSTE RUNDE
             </button>
           </div>
         )}
 
         {gameState.phase === "game_over" && (
-          <div className="absolute bottom-2 z-30 flex items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/90 px-4 py-2.5 shadow-2xl backdrop-blur">
-            <span className="text-xs font-extrabold text-amber-200">
-              Spiel beendet!
+          <div className="absolute bottom-2 z-30 flex items-center gap-3 border-4 border-[#1a0d06] bg-[#f2dfb6] px-4 py-2.5 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_6px_0_#120804]">
+            <span className="font-pixel text-[10px] text-[#22130a]">
+              SPIEL BEENDET!
             </span>
             <button
               onClick={onLeaveLobby}
-              className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300 cursor-pointer"
+              className="border-2 border-[#1a0d06] bg-[#f5b727] px-3.5 py-1.5 font-pixel text-[10px] text-[#1a0d06] shadow-[inset_0_2px_0_#ffe484,0_3px_0_#1a0d06] transition hover:bg-[#ffca3a] active:translate-y-0.5 cursor-pointer"
             >
-              Lobby
+              LOBBY
             </button>
           </div>
         )}
@@ -433,18 +492,18 @@ export function GameBoard({
         <footer className="relative z-30 mx-auto flex w-full max-w-5xl flex-col sm:flex-row items-center justify-center gap-4 pb-1">
           <div className="flex flex-col items-center">
             <div
-              className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 text-sm font-black shadow-[0_10px_20px_rgba(0,0,0,0.5)] ${
+              className={`flex h-12 w-12 items-center justify-center border-4 border-[#1a0d06] font-pixel text-xs shadow-[0_6px_0_#120804] ${
                 isMyTurn
-                  ? "border-amber-300 bg-amber-400 text-slate-950 ring-4 ring-amber-300/40"
-                  : "border-amber-300/80 bg-slate-900 text-amber-300"
+                  ? "bg-[#f5b727] text-[#1a0d06] ring-4 ring-[#ffbe3b]/45"
+                  : "bg-[#2c170c] text-[#f5b727]"
               }`}
             >
               {me.name.slice(0, 2).toUpperCase()}
             </div>
-            <span className="mt-1 rounded-md bg-slate-950/85 px-2 py-0.5 text-[11px] font-bold text-white">
-              {me.name} (Du)
+            <span className="mt-1 border-2 border-[#1a0d06] bg-[#24130a] px-2 py-0.5 font-pixel text-[9px] text-[#f5e4c3] shadow-[0_3px_0_#120804]">
+              {me.name} (DU)
             </span>
-            <span className="text-[10px] font-semibold text-amber-200">
+            <span className="mt-0.5 border border-[#1a0d06] bg-[#170c06]/95 px-1.5 py-0.5 text-sm text-[#f5c451]">
               {me.bid ?? "–"} Ans · {me.tricksWon} St · {me.score} Pkt
             </span>
           </div>
