@@ -1,4 +1,4 @@
-import type { Card, CardSuit } from "./card.types.js";
+import type { CardSuit } from "./card.types.js";
 import { createDeck, dealCards, shuffleDeck } from "./deck.js";
 import type { GameState, PlayerGameState } from "./game.types.js";
 import {
@@ -141,8 +141,8 @@ export function submitBid(
 }
 
 /**
- * Spielt eine Handkarte aus, wertet bei vollständigem Stich den Gewinner aus
- * und schließt bei Ende der Runde die Punkteberechnung ab.
+ * Spielt eine Handkarte aus. Wenn alle Karten eines Stichs liegen, bleiben sie
+ * auf dem Tisch sichtbar, bis `resolveTrick` per Knopfdruck aufgerufen wird.
  */
 export function playCard(
   state: GameState,
@@ -177,7 +177,7 @@ export function playCard(
     { playerId, card: cardToPlay },
   ];
 
-  let playersAfterCard: PlayerGameState[] = state.players.map((p) =>
+  const playersAfterCard: PlayerGameState[] = state.players.map((p) =>
     p.playerId === playerId
       ? { ...p, hand: p.hand.filter((c) => c.id !== cardId) }
       : p,
@@ -193,15 +193,35 @@ export function playCard(
     };
   }
 
-  // Stich ist komplett -> Gewinner ermitteln
-  const winner = determineTrickWinner(nextTrickCards, state.trumpSuit);
+  // Stich ist komplett -> Karten bleiben liegen, bis `resolveTrick` aufgerufen wird
+  return {
+    ...state,
+    currentTurnPlayerId: "",
+    trickCards: nextTrickCards,
+    players: playersAfterCard,
+  };
+}
+
+/**
+ * Wertet einen vollständig gelegten Stich aus, räumt den Tisch ab
+ * und startet den nächsten Stich oder beendet die Runde.
+ */
+export function resolveTrick(state: GameState): GameState {
+  if (state.phase !== "playing") {
+    throw new Error("Stiche können nur in der Playing-Phase beendet werden.");
+  }
+  if (state.trickCards.length < state.players.length) {
+    throw new Error("Es haben noch nicht alle Spieler eine Karte gelegt.");
+  }
+
+  const winner = determineTrickWinner(state.trickCards, state.trumpSuit);
   const winnerId = winner ? winner.playerId : state.leadPlayerId;
 
-  playersAfterCard = playersAfterCard.map((p) =>
+  const updatedPlayers = state.players.map((p) =>
     p.playerId === winnerId ? { ...p, tricksWon: p.tricksWon + 1 } : p,
   );
 
-  const roundFinished = playersAfterCard.every((p) => p.hand.length === 0);
+  const roundFinished = updatedPlayers.every((p) => p.hand.length === 0);
 
   if (!roundFinished) {
     return {
@@ -209,12 +229,12 @@ export function playCard(
       leadPlayerId: winnerId,
       currentTurnPlayerId: winnerId,
       trickCards: [],
-      players: playersAfterCard,
+      players: updatedPlayers,
     };
   }
 
   // Runde beendet -> Punkte berechnen
-  const scoredPlayers = playersAfterCard.map((p) => {
+  const scoredPlayers = updatedPlayers.map((p) => {
     const roundDelta = calculateRoundScore(p.bid ?? 0, p.tricksWon);
     return {
       ...p,

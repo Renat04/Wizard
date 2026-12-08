@@ -102,6 +102,11 @@ export function App() {
     socket.emit("choose_trump", { code: gameState.lobbyCode, suit });
   };
 
+  const handleFinishTrick = () => {
+    if (!gameState) return;
+    socket.emit("finish_trick", { code: gameState.lobbyCode });
+  };
+
   const handleNextRound = () => {
     if (!gameState) return;
     socket.emit("next_round", { code: gameState.lobbyCode });
@@ -116,6 +121,7 @@ export function App() {
         onPlaceBid={handlePlaceBid}
         onPlayCard={handlePlayCard}
         onChooseTrump={handleChooseTrump}
+        onFinishTrick={handleFinishTrick}
         onNextRound={handleNextRound}
         onLeaveLobby={handleLeaveLobby}
       />

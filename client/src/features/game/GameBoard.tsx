@@ -14,6 +14,7 @@ interface GameBoardProps {
   onPlaceBid: (bid: number) => void;
   onPlayCard: (cardId: string) => void;
   onChooseTrump: (suit: CardSuit) => void;
+  onFinishTrick: () => void;
   onNextRound: () => void;
   onLeaveLobby: () => void;
 }
@@ -164,6 +165,7 @@ export function GameBoard({
   onPlaceBid,
   onPlayCard,
   onChooseTrump,
+  onFinishTrick,
   onNextRound,
   onLeaveLobby,
 }: GameBoardProps) {
@@ -183,7 +185,13 @@ export function GameBoard({
   const me = rotatedPlayers[0];
   const opponents = rotatedPlayers.slice(1);
 
-  const isMyTurn = gameState.currentTurnPlayerId === currentSocketId;
+  const isTrickComplete =
+    gameState.phase === "playing" &&
+    gameState.trickCards.length === gameState.players.length;
+
+  const isMyTurn =
+    !isTrickComplete && gameState.currentTurnPlayerId === currentSocketId;
+
   const playableCards =
     me && gameState.phase === "playing" && isMyTurn
       ? getPlayableCards(me.hand, gameState.trickCards)
@@ -362,6 +370,7 @@ export function GameBoard({
         {opponents.map((opponent, idx) => {
           const coords = getOpponentSeatCoords(idx, opponents.length);
           const activeTurn =
+            !isTrickComplete &&
             gameState.currentTurnPlayerId === opponent.playerId &&
             (gameState.phase === "bidding" || gameState.phase === "playing");
 
@@ -432,6 +441,20 @@ export function GameBoard({
               </div>
             </div>
           )}
+
+        {isTrickComplete && (
+          <div className="absolute bottom-2 z-30 flex items-center gap-3 border-4 border-[#1a0d06] bg-[#f2dfb6] px-4 py-2.5 text-[#22130a] shadow-[inset_0_0_0_3px_#c8ad7a,0_6px_0_#120804]">
+            <span className="font-pixel text-[10px] text-[#22130a]">
+              ALLE KARTEN LIEGEN
+            </span>
+            <button
+              onClick={onFinishTrick}
+              className="border-2 border-[#1a0d06] bg-[#f5b727] px-3.5 py-1.5 font-pixel text-[10px] text-[#1a0d06] shadow-[inset_0_2px_0_#ffe484,0_3px_0_#1a0d06] transition hover:bg-[#ffca3a] active:translate-y-0.5 cursor-pointer"
+            >
+              STICH BEENDEN
+            </button>
+          </div>
+        )}
 
         {gameState.phase === "bidding" && isMyTurn && (
           <form

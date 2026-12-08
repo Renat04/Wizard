@@ -22,6 +22,7 @@ export interface ClientToServerEvents {
   start_game: (payload: { code: string }) => void;
   place_bid: (payload: { code: string; bid: number }) => void;
   play_card: (payload: { code: string; cardId: string }) => void;
+  finish_trick: (payload: { code: string }) => void;
   next_round: (payload: { code: string }) => void;
   choose_trump: (payload: { code: string; suit: CardSuit }) => void;
 }

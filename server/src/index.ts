@@ -97,6 +97,19 @@ io.on("connection", (socket) => {
     io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
   });
 
+  socket.on("finish_trick", ({ code }) => {
+    const result = lobbyManager.finishTrick(code);
+    if (result.error || !result.gameState) {
+      socket.emit(
+        "game_error",
+        result.error ?? "Stich konnte nicht beendet werden.",
+      );
+      return;
+    }
+
+    io.to(result.gameState.lobbyCode).emit("game_updated", result.gameState);
+  });
+
   socket.on("choose_trump", ({ code, suit }) => {
     const result = lobbyManager.chooseTrump(code, suit);
     if (result.error || !result.gameState) {

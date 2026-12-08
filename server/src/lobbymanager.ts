@@ -3,6 +3,7 @@ import {
   advanceToNextRound,
   createGame,
   playCard,
+  resolveTrick,
   setTrumpSuit,
   submitBid,
 } from "../../shared/logic/game.js";
@@ -206,6 +207,27 @@ export class LobbyManager {
     } catch (err) {
       return {
         error: err instanceof Error ? err.message : "Ungültiger Spielzug.",
+      };
+    }
+  }
+
+  finishTrick(code: string): { gameState?: GameState; error?: string } {
+    const normalizedCode = code.trim().toUpperCase();
+    const current = this.games.get(normalizedCode);
+    if (!current) {
+      return { error: "Aktives Spiel nicht gefunden." };
+    }
+
+    try {
+      const next = resolveTrick(current);
+      this.games.set(normalizedCode, next);
+      return { gameState: next };
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Stich konnte nicht beendet werden.",
       };
     }
   }
