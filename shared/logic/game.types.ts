@@ -1,4 +1,4 @@
-import type { Card, CardSuit, TrumpSuit } from "./card.types.js";
+import type { Card, TrumpSuit } from "./card.types.js";
 import type { PlayedCard } from "./round.js";
 
 export type GamePhase = "bidding" | "playing" | "round_end" | "game_over";

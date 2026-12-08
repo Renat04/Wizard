@@ -1,6 +1,8 @@
 import cors from "cors";
 import express from "express";
+import fs from "node:fs";
 import { createServer } from "node:http";
+import path from "node:path";
 import { Server } from "socket.io";
 import type {
   ClientToServerEvents,
@@ -127,6 +129,35 @@ io.on("connection", (socket) => {
   });
 });
 
-httpServer.listen(PORT, () => {
-  console.log(`Wizard Server läuft auf http://localhost:${PORT}`);
+// Gebautes Frontend aus client/dist ausliefern (funktioniert sowohl aus server/src als auch aus server/dist)
+const candidateDistPaths = [
+  path.resolve(__dirname, "../../client/dist"),
+  path.resolve(__dirname, "../../../client/dist"),
+];
+const clientDistPath =
+  candidateDistPaths.find((candidate) =>
+    fs.existsSync(path.join(candidate, "index.html")),
+  ) ?? candidateDistPaths[0];
+
+app.use(express.static(clientDistPath));
+
+app.get("/{*splat}", (req, res, next) => {
+  if (req.path.startsWith("/socket.io")) {
+    return next();
+  }
+  const indexHtml = path.join(clientDistPath, "index.html");
+  if (!fs.existsSync(indexHtml)) {
+    return res
+      .status(404)
+      .send(
+        "client/dist/index.html nicht gefunden. Bitte zuerst im Client 'pnpm run build' ausführen.",
+      );
+  }
+  res.sendFile(indexHtml);
+});
+
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(
+    `Wizard Server läuft auf http://localhost:${PORT} (Client: ${clientDistPath})`,
+  );
 });
